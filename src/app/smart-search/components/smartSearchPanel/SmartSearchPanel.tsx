@@ -35,7 +35,7 @@ function SmartSearchPanel() {
 
   const handleSearchClick = () => {
     handleSearch(options);
-    isMobile && setIsExpanded(false);
+    if (isMobile) setIsExpanded(false);
   };
 
   const handleReset = () => {

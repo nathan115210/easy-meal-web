@@ -1,13 +1,16 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import SideNavigationWrapper from './SideNavigationWrapper';
+import type { NavigationItemProps } from '../navigationTypes';
 
-const mockMainNav = [
-  { label: 'Home', href: '/', icon: null },
-  { label: 'Recipes', href: '/recipes', icon: null },
+const mockMainNav: NavigationItemProps[] = [
+  { label: 'Home', href: '/', icon: 'home' },
+  { label: 'Recipes', href: '/recipes', icon: 'utensils' },
 ];
 
-const mockShortcuts = [{ label: 'Settings', href: '/settings', icon: null }];
+const mockShortcuts: NavigationItemProps[] = [
+  { label: 'Settings', href: '/settings', icon: 'settings' },
+];
 
 describe('SideNavigationWrapper', () => {
   it('SHOULD render within a wrapper container', () => {
