@@ -1,0 +1,38 @@
+name: CI
+
+# No branches filter: a PR into any branch needs these checks.
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Corepack installs the pnpm version pinned in package.json.
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Typecheck needs the generated Prisma client. Generating it reads DATABASE_URL
+      # but never connects, so a placeholder is enough.
+      - run: pnpm db:generate
+        env:
+          DATABASE_URL: postgresql://placeholder@localhost:5432/placeholder
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test

@@ -8,6 +8,7 @@ vi.mock('@/utils/hooks/useMediaQuery', () => ({
 
 import NavigationWrapper from './NavigationWrapper';
 import useMediaQuery from '@/utils/hooks/useMediaQuery';
+import type { NavigationItemProps } from './navigationTypes';
 
 const mockUseMediaQuery = vi.mocked(useMediaQuery);
 
@@ -20,12 +21,14 @@ vi.mock('./bottomNavigation/BottomNavigationWrapper', () => ({
   default: vi.fn(() => <div data-testid="bottom-nav">Bottom Navigation</div>),
 }));
 
-const mockMainNav = [
-  { label: 'Home', href: '/', icon: null },
-  { label: 'Recipes', href: '/recipes', icon: null },
+const mockMainNav: NavigationItemProps[] = [
+  { label: 'Home', href: '/', icon: 'home' },
+  { label: 'Recipes', href: '/recipes', icon: 'utensils' },
 ];
 
-const mockShortcuts = [{ label: 'Settings', href: '/settings', icon: null }];
+const mockShortcuts: NavigationItemProps[] = [
+  { label: 'Settings', href: '/settings', icon: 'settings' },
+];
 
 describe('NavigationWrapper', () => {
   it('SHOULD render side navigation on desktop', () => {
