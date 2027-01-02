@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   CaloriesValue,
   CookTimeValue,
@@ -30,54 +30,67 @@ export type ClearOptionFn = (key: keyof SmartSearchOptionsState) => void;
 
 const storageKey = 'easy-meal:smart-search';
 
+/** Nothing else changes the saved options while the page is open. */
+const subscribeToNothing = () => () => {};
+
+const readSaved = (): string | null => {
+  try {
+    return window.localStorage.getItem(storageKey);
+  } catch {
+    // The browser blocks storage: the same as nothing saved.
+    return null;
+  }
+};
+
+const parseSaved = (saved: string | null): Partial<SmartSearchOptionsState> => {
+  if (!saved) return {};
+  try {
+    return JSON.parse(saved) as Partial<SmartSearchOptionsState>;
+  } catch (error) {
+    console.warn('Smart search: saved options could not be read.', error);
+    return {};
+  }
+};
+
 const useSmartSearchOptions = (initial?: Partial<SmartSearchOptionsState>) => {
-  const [options, setOptions] = useState<SmartSearchOptionsState>(() => ({
-    ...DEFAULT_SMART_OPTIONS,
-    ...initial,
-  }));
+  // The server has no storage, so the saved options come in right after hydration.
+  const saved = useSyncExternalStore(subscribeToNothing, readSaved, () => null);
+  const start = useMemo<SmartSearchOptionsState>(
+    () => ({ ...DEFAULT_SMART_OPTIONS, ...initial, ...parseSaved(saved) }),
+    [initial, saved]
+  );
+  const [edited, setEdited] = useState<SmartSearchOptionsState | null>(null);
+  const options = edited ?? start;
 
-  // Hydrate from localStorage on the client after mount
   useEffect(() => {
+    if (!edited) return;
     try {
-      const raw = window.localStorage.getItem(storageKey);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<SmartSearchOptionsState>;
-      setOptions((prev) => ({ ...prev, ...parsed }));
-    } catch {
-      // ignore
+      window.localStorage.setItem(storageKey, JSON.stringify(edited));
+    } catch (error) {
+      console.warn('Smart search: options could not be saved.', error);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [edited]);
 
-  // Persist to localStorage when options change (client only)
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(options));
-    } catch {
-      // ignore
-    }
-  }, [options]);
+  const updateOption = useCallback<UpdateOptionFn>(
+    (key, value) => {
+      setEdited((prev) => ({ ...(prev ?? start), [key]: value }));
+    },
+    [start]
+  );
 
-  const updateOption = useCallback<UpdateOptionFn>((key, value) => {
-    setOptions((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
-  }, []);
-
-  const clearOption = useCallback<ClearOptionFn>((key) => {
-    setOptions((prev) => {
-      const current = prev[key];
-      const clearedValue = Array.isArray(current) ? [] : 'any';
-      return {
-        ...prev,
-        [key]: clearedValue as never,
-      };
-    });
-  }, []);
+  const clearOption = useCallback<ClearOptionFn>(
+    (key) => {
+      setEdited((prev) => {
+        const current = prev ?? start;
+        const clearedValue = Array.isArray(current[key]) ? [] : 'any';
+        return { ...current, [key]: clearedValue as never };
+      });
+    },
+    [start]
+  );
 
   const resetAll = useCallback(() => {
-    setOptions(DEFAULT_SMART_OPTIONS);
+    setEdited(DEFAULT_SMART_OPTIONS);
   }, []);
 
   return {

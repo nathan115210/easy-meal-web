@@ -5,25 +5,14 @@ async function getCurrentPathname(): Promise<string> {
   const h = await headers();
 
   const url = h.get('x-url');
-  if (url) {
-    try {
-      return new URL(url).pathname;
-    } catch {
-      /* ignore */
-    }
-  }
+  if (url && URL.canParse(url)) return new URL(url).pathname;
 
   const proto = h.get('x-forwarded-proto') ?? 'https';
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost';
   const forwardedUri = h.get('x-forwarded-uri');
 
-  if (forwardedUri) {
-    try {
-      return new URL(`${proto}://${host}${forwardedUri}`).pathname;
-    } catch {
-      /* ignore */
-    }
-  }
+  const forwardedUrl = `${proto}://${host}${forwardedUri}`;
+  if (forwardedUri && URL.canParse(forwardedUrl)) return new URL(forwardedUrl).pathname;
   return '/';
 }
 
