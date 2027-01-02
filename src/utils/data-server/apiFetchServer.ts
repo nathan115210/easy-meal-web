@@ -88,7 +88,7 @@ export default async function apiFetchServer<T>(
         message += ` – response: ${text.slice(0, 200)}`;
       }
     } catch {
-      // ignore body-read errors
+      message += ' – response body could not be read';
     }
     throw new Error(message);
   }
